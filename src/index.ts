@@ -1,7 +1,7 @@
 import * as dotenv from "dotenv";
 dotenv.config();
 
-import { app } from "@azure/functions";
+import { app, output, InvocationContext } from "@azure/functions";
 import { getFAQ } from "./functions/FAQ/getFAQ";
 import { getAllBecarios } from "./functions/Becarios/getAllBecarios";
 import { getBecarioNoCuenta } from "./functions/Becarios/getBecarioNoCuenta";
@@ -46,6 +46,9 @@ import { getPlanillaAdministracion } from "./functions/Planilla/PlanillaAdminist
 import { Deleteplanilla_Id } from "./functions/Planilla/DeleteplanillabyId";
 import { informacionPlanillabyId } from "./functions/Planilla/informacionPlanillabyId";
 import { getSasToken } from "./functions/auth/getSasToken";
+import { getPubSubToken } from "./functions/Chat/getPubSubToken";
+import { messageHandler } from "./functions/Chat/messageHandler";
+import { getUsers } from "./functions/Chat/getUsers";
 
 //Auth
 app.http('loginBecario', {
@@ -86,31 +89,31 @@ app.http('getActivities', {
 
 //actividades de becario disponibles
 app.http('getBecarioActivity', {
-    methods: ['POST'], 
+    methods: ['POST'],
     authLevel: 'anonymous',
     route: "getBecarioActivity",
-        handler: getBecarioActivity,
+    handler: getBecarioActivity,
 });
 
 //Actividades a las que asistio el becario por numero de cuenta
 app.http('postActivityByAccount', {
-    methods: ['POST'], 
+    methods: ['POST'],
     authLevel: 'anonymous',
     route: "postActivityByAccount",
-        handler: postActivityByAccount,
+    handler: postActivityByAccount,
 });
 
 //Actividades En Progreso con asistencia 0 y actividad fecha> fecha inscripcion
 app.http('postActivityInProgressByAccount', {
-    methods: ['POST'], 
+    methods: ['POST'],
     authLevel: 'anonymous',
     route: "postActivityInProgressByAccount",
-        handler: postActivityInProgressByAccount,
+    handler: postActivityInProgressByAccount,
 });
 
 app.http('putActivityAvailable', {
     methods: ['PUT'],
-    authLevel: 'anonymous', 
+    authLevel: 'anonymous',
     route: "putActivityAvailable",
     handler: putActivityAvailable,
 });
@@ -118,14 +121,14 @@ app.http('putActivityAvailable', {
 app.http('deleteActivityById', {
     methods: ['DELETE'],
     authLevel: 'anonymous',
-    route: "DeleteActivity", 
+    route: "DeleteActivity",
     handler: deleteActivityById,
 });
 
 app.http("postActivityAvailable", {
     methods: ["POST"],
     authLevel: "anonymous",
-    route: "actividad/", 
+    route: "actividad/",
     handler: postActivityAvailable,
 });
 
@@ -189,7 +192,7 @@ app.http('postFaq', {
 app.http('DeleteFAQ', {
     methods: ['DELETE'],
     authLevel: 'anonymous',
-    route: "DeleteFAQ", 
+    route: "DeleteFAQ",
     handler: DeleteFAQ,
 });
 
@@ -289,7 +292,7 @@ app.http('getPersonaById', {
 app.http("storage", {
     methods: ["POST"],
     authLevel: "anonymous",
-    route: "storage/", 
+    route: "storage/",
     handler: storage,
 });
 
@@ -357,7 +360,7 @@ app.http('postReporteSeguimiento', {
 app.http('Deleteplanilla_Id', {
     methods: ['DELETE'],
     authLevel: 'anonymous',
-    route: "Deleteplanilla_Id", 
+    route: "Deleteplanilla_Id",
     handler: Deleteplanilla_Id,
 });
 
@@ -374,4 +377,37 @@ app.http('getSasToken', {
     authLevel: 'anonymous',
     route: "getSasToken",
     handler: getSasToken,
+});
+
+//Chat
+app.http('getPubSubToken', {
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: "getPubSubToken",
+    handler: getPubSubToken,
+});
+
+const webPubSubOutput = output.webPubSub({
+    name: 'webPubSubOutput',
+    hub: "chatprivado-pasee",
+    connection: process.env.WEB_PUBSUB_CONNECTION_STRING
+});
+
+app.generic('messageHandler', {
+    trigger: {
+        name: 'messageHandler',
+        type: 'webPubSubTrigger',
+        hub: 'chatprivado-pasee',
+        eventName: 'message',
+        eventType: 'user'
+    },
+    extraOutputs: [webPubSubOutput],
+    handler: messageHandler
+});
+
+app.http('getUsers', {
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: "getUsers",
+    handler: getUsers,
 });

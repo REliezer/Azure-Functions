@@ -14,6 +14,7 @@
     "@azure/communication-email": "^1.0.0",
     "@azure/functions": "^4.0.0",
     "@azure/storage-blob": "^12.26.0",
+    "@azure/web-pubsub": "^1.1.4",
     "@TYPES/MSSQL": "npm:@types/mssql@^9.1.7",
     "@types/nodemailer": "^6.4.17",
     "bcryptjs": "^3.0.2",
